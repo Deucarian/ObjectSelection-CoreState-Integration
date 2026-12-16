@@ -36,8 +36,9 @@ namespace Deucarian.ObjectSelection.CoreStateIntegration.Samples
             _objectSelection.SelectionChanged += OnObjectSelectionChanged;
             _coreSelection.SelectionChanged += OnCoreSelectionChanged;
             _integration = new ObjectSelectionCoreStateIntegration<string, CoreStateIntegrationSampleData>(
-                _objectSelection,
-                _coreSelection);
+                objectSelection: _objectSelection,
+                commands: _objectSelection,
+                coreSelection: _coreSelection);
 
             EnsureRaycastController();
         }

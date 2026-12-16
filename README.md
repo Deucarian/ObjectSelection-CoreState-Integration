@@ -100,11 +100,12 @@ ObjectSelectionService<string> objectSelection = new ObjectSelectionService<stri
 ISelectionService<string, ProjectData> coreSelection = new SelectionService<string, ProjectData>(repository);
 
 using var integration = new ObjectSelectionCoreStateIntegration<string, ProjectData>(
-    objectSelection,
-    coreSelection);
+    objectSelection: objectSelection, // IReadOnlyObjectSelection<string>, including SelectionChanged
+    commands: objectSelection,        // IObjectSelectionCommands<string> for the same owner
+    coreSelection: coreSelection);
 ```
 
-The two-argument constructor binds immediately. You can also control lifecycle explicitly:
+The contract overload binds immediately by default. Read state and events through `integration.Selection`. The original concrete constructors remain supported and populate the legacy `ObjectSelection` property. You can also control lifecycle explicitly:
 
 ```csharp
 var integration = new ObjectSelectionCoreStateIntegration<string, ProjectData>(
@@ -124,7 +125,7 @@ integration.Dispose();
 - If either side clears selection, the other side clears selection.
 - Same-key changes are idempotent.
 - A guard prevents recursive feedback loops.
-- Missing keys are handled with `TrySelect` and do not throw.
+- When `TrySelect` rejects an unavailable key, the sender keeps its selection. The receiver clears its previous selection so it cannot display a stale highlight.
 - The integration does not duplicate selection state.
 - The integration does not use ServiceLocator, singletons, UI Toolkit, UGUI, UIBinding, API, Session, or backend/application code.
 
