@@ -200,12 +200,14 @@ namespace Deucarian.ObjectSelection.CoreStateIntegration.Tests
                     fixture.ObjectSelection,
                     fixture.CoreSelection))
                 {
+                    fixture.ObjectSelection.Select("cube");
+                    Assert.AreEqual("cube", fixture.CoreSelection.SelectedKey);
                     Assert.DoesNotThrow(() => fixture.ObjectSelection.Select("world-only"));
                     Assert.AreEqual("world-only", fixture.ObjectSelection.CurrentKey);
                     Assert.IsFalse(fixture.CoreSelection.HasSelection);
 
-                    fixture.ObjectSelection.ClearSelection();
-
+                    fixture.CoreSelection.Select("sphere");
+                    Assert.AreEqual("sphere", fixture.ObjectSelection.CurrentKey);
                     Assert.DoesNotThrow(() => fixture.CoreSelection.Select("data-only"));
                     Assert.AreEqual("data-only", fixture.CoreSelection.SelectedKey);
                     Assert.IsFalse(fixture.ObjectSelection.HasSelection);
@@ -214,6 +216,74 @@ namespace Deucarian.ObjectSelection.CoreStateIntegration.Tests
             finally
             {
                 fixture.Dispose();
+            }
+        }
+
+        [Test]
+        public void AdapterDrivesRealVisualControllerAndClearsRejectedSelectionExactlyOnce()
+        {
+            var fixture = new IntegrationFixture(includeMismatchedKeys: true);
+            try
+            {
+                var visual = new RecordingVisual();
+                using (var world = new SelectionService<string, TestData>(fixture.Repository))
+                using (var adapter = new CoreStateObjectSelectionAdapter<string, TestData>(
+                    world, fixture.ObjectRegistry, new DefaultObjectSelectionChangeModeStrategy()))
+                using (var link = new ObjectSelectionCoreStateIntegration<string, TestData>(
+                    adapter, adapter, fixture.CoreSelection, bindImmediately: false))
+                using (new ObjectSelectionVisualController<string>(link.Selection, visual))
+                {
+                    Assert.AreSame(adapter, link.Selection);
+                    Assert.IsNull(link.ObjectSelection);
+                    link.Bind();
+                    link.Bind();
+                    fixture.CoreSelection.Select("cube");
+                    Assert.AreSame(fixture.Cube, visual.Target);
+                    adapter.Select("cube", forceEvent: true);
+                    Assert.AreEqual(1, visual.Selected);
+                    fixture.CoreSelection.Select("data-only");
+                    Assert.AreEqual("data-only", fixture.CoreSelection.SelectedKey);
+                    Assert.IsFalse(world.HasSelection);
+                    Assert.IsNull(visual.Target);
+                    Assert.AreEqual(1, visual.Deselected);
+
+                    adapter.Select("sphere");
+                    Assert.AreEqual("sphere", fixture.CoreSelection.SelectedKey);
+                    Assert.AreSame(fixture.Sphere, visual.Target);
+                    link.Unbind();
+                    adapter.ClearSelection();
+                    Assert.AreEqual("sphere", fixture.CoreSelection.SelectedKey);
+                    link.Bind();
+                    adapter.Select("cube");
+                    Assert.AreEqual("cube", fixture.CoreSelection.SelectedKey);
+                    link.Dispose();
+                    fixture.CoreSelection.Clear();
+                    Assert.AreSame(fixture.Cube, visual.Target);
+                }
+            }
+            finally
+            {
+                fixture.Dispose();
+            }
+        }
+
+        private sealed class RecordingVisual : IObjectSelectionVisual<string>
+        {
+            public Object Target { get; private set; }
+            public int Selected { get; private set; }
+            public int Deselected { get; private set; }
+
+            public void ApplySelected(string key, Object target)
+            {
+                Target = target;
+                Selected++;
+            }
+
+            public void ApplyDeselected(string key, Object target)
+            {
+                Assert.AreSame(Target, target);
+                Target = null;
+                Deselected++;
             }
         }
 
