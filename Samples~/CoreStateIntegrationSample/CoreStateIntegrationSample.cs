@@ -87,7 +87,7 @@ namespace Deucarian.ObjectSelection.CoreStateIntegration.Samples
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(16f, 16f, 390f, 280f), GUI.skin.box);
-            GUILayout.Label("Deucarian ObjectSelection CoreState Integration");
+            GUILayout.Label("KernKit Object Selection Core State Integration");
             GUILayout.Label("World: " + (_objectSelection.HasSelection ? _objectSelection.CurrentKey : "(none)"));
             GUILayout.Label("CoreState: " + (_coreSelection.HasSelection ? _coreSelection.SelectedKey : "(none)"));
             GUILayout.Label(_lastObjectEvent);
