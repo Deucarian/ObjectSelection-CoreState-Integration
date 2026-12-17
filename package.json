@@ -1,8 +1,8 @@
 {
   "name": "com.deucarian.object-selection.core-state-integration",
   "version": "1.0.4",
-  "displayName": "Deucarian Object Selection Core State Integration",
-  "description": "Integration package that synchronizes Deucarian Object Selection and Deucarian Core State selections by shared key.",
+  "displayName": "KernKit Object Selection Core State Integration",
+  "description": "Integration package that synchronizes KernKit Object Selection and KernKit Core State selections by shared key.",
   "unity": "2021.3",
   "author": {
     "name": "Deucarian"
